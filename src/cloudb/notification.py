@@ -5,6 +5,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
@@ -31,7 +32,7 @@ def load_webhook() -> str:
     return webhook
 
 
-def _logging_link() -> str | None:
+def _logging_link(start: datetime, end: datetime) -> str | None:
     project = os.getenv("GOOGLE_CLOUD_PROJECT") or os.getenv("GCP_PROJECT")
     execution = os.getenv("CLOUD_RUN_EXECUTION")
     if not project or not execution:
@@ -39,12 +40,15 @@ def _logging_link() -> str | None:
     job = os.getenv("CLOUD_RUN_JOB", "cloudb")
     query = (
         f'resource.type="cloud_run_job" resource.labels.job_name="{job}" '
-        f'labels."run.googleapis.com/execution_name"="{execution}"'
+        f'labels."run.googleapis.com/execution_name"="{execution}" '
+        f'timestamp>="{start.isoformat()}" timestamp<="{end.isoformat()}"'
     )
     return f"https://console.cloud.google.com/logs/query?{urlencode({'project': project, 'query': query})}"
 
 
-def build_sync_report(status: str, duration: float, phases: list[dict[str, Any]]) -> dict[str, Any]:
+def build_sync_report(
+    status: str, duration: float, phases: list[dict[str, Any]], start: datetime, end: datetime
+) -> dict[str, Any]:
     """Build a bounded, credential-free report payload for a sync attempt."""
     report: dict[str, Any] = {
         "status": status,
@@ -60,7 +64,7 @@ def build_sync_report(status: str, duration: float, phases: list[dict[str, Any]]
         report["task"] = task
     if attempt:
         report["attempt"] = attempt
-    link = _logging_link()
+    link = _logging_link(start, end)
     if link:
         report["logs"] = link
     return report

@@ -49,7 +49,8 @@ Logging. The Scheduler service account needs `roles/run.invoker` on the Job.
 Each non-dry-run sync or standalone update posts one success or failure report
 to Google Chat when `googleChatWebhookUrl` is configured in the existing
 connection JSON. Reports list the destination table names successfully updated
-during the run.
+during the run. Their Cloud Logging links filter to the operation's start and
+the time the report is created; notification delivery logs occur afterward.
 The notification test reads the same connection JSON, requires the
 webhook field, and remains database-independent:
 

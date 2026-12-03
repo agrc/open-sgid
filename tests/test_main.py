@@ -1,9 +1,46 @@
+from datetime import UTC, datetime
 from unittest.mock import call
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from cloudb import main
 from cloudb.notification import NotificationError
+
+
+@pytest.mark.parametrize("operation", ["sync", "update"])
+@pytest.mark.parametrize("failure", [False, True])
+def test_reports_link_to_operation_timeframe(mocker, monkeypatch, operation, failure):
+    start = datetime(2026, 12, 3, 10, 0, tzinfo=UTC)
+    end = datetime(2026, 12, 3, 11, 0, tzinfo=UTC)
+    clock = mocker.patch.object(main, "datetime")
+    clock.now.side_effect = [start, end]
+    monkeypatch.setenv("CLOUD_RUN_EXECUTION", "cloudb-123")
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "project-1")
+    mocker.patch.object(main, "trim")
+    mocker.patch.object(main, "import_data")
+    mocker.patch.object(main, "get_tables_from_change_detection", return_value=[])
+    mocker.patch.object(main, "update", side_effect=RuntimeError("update failed") if failure else None)
+    mocker.patch.object(main, "update_last_check_date")
+    mocker.patch.object(main, "get_change_detection_bucket")
+    report = mocker.patch.object(main, "send_report")
+
+    def run():
+        if operation == "sync":
+            main.sync()
+        else:
+            main._run_update([], False)
+
+    if failure:
+        with pytest.raises(RuntimeError, match="update failed"):
+            run()
+    else:
+        run()
+
+    query = parse_qs(urlsplit(report.call_args.args[0]["logs"]).query)["query"][0]
+    assert f'timestamp>="{start.isoformat()}"' in query
+    assert f'timestamp<="{end.isoformat()}"' in query
+    assert clock.now.call_args_list == [call(UTC), call(UTC)]
 
 
 def test_sync_runs_operations_in_order(mocker):
