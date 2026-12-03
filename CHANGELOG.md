@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.13](https://github.com/agrc/open-sgid/compare/v1.0.12...v1.0.13) (2026-12-03)
+
+
+### Features
+
+* add timeframe to report logs link ([b965f25](https://github.com/agrc/open-sgid/commit/b965f25c8384cc22a0918245ecde86f2879d65ea))
+
+
+### Bug Fixes
+
+* detect normalized table name collisions ([8198ae6](https://github.com/agrc/open-sgid/commit/8198ae623d5dba7d25dfb30aeb673899e89574e2))
+* remove parentheses from postgres table names ([ccb9244](https://github.com/agrc/open-sgid/commit/ccb9244340e48c1fa40f5cefccfd615608b0afd2))
+
 ## [1.0.12](https://github.com/agrc/open-sgid/compare/v1.0.11...v1.0.12) (2026-11-05)
 
 
