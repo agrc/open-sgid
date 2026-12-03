@@ -158,6 +158,7 @@ def _format_title_for_pg(title):
 def _get_table_meta():
     """gets the meta data about fields from meta.agolitems"""
     mapping = {}
+    destinations = {}
 
     with pyodbc.connect(config.get_source_connection()[6:]) as connection:
         cursor = connection.cursor()
@@ -171,6 +172,18 @@ def _get_table_meta():
         for table, title, geometry_type in rows:
             table_parts = _get_schema_table_name_map(table)
             pg_title = _format_title_for_pg(title)
+
+            schema = table_parts["schema"]
+            source_table = table_parts["table_name"]
+            destination_name = pg_title or source_table
+            destination = (schema, destination_name)
+            previous = destinations.get(destination)
+            if previous is not None and previous != source_table:
+                raise ValueError(
+                    f"destination name collision for {schema}.{destination_name}: "
+                    f"{schema}.{previous} and {schema}.{source_table}"
+                )
+            destinations[destination] = source_table
 
             schema_name = mapping.setdefault(table_parts["schema"], {})
             schema_name[table_parts["table_name"]] = {"title": pg_title, "geometry_type": geometry_type}

@@ -73,6 +73,10 @@ For data to synchronize to the Open SGID, the meta table needs a record with the
 1. AGOL_PUBLISHED_NAME: The published name for PostgreSQL (e.g., "Utah New Dataset")
 1. GEOMETRY_TYPE: The geometry type (POINT, POLYGON, POLYLINE, or STAND ALONE)
 
+Published names must produce unique PostgreSQL table names within each schema
+after normalization. A collision stops synchronization and identifies the
+conflicting source tables.
+
 ## links
 
 - [gdal python docs](https://gdal.org/python/)
