@@ -47,6 +47,49 @@ def test_format_title_for_pg_strips_parentheses():
     assert main._format_title_for_pg("Utah Land Ownership Mature (Support)") == "land_ownership_mature_support"
 
 
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [
+            ("SGID.WATER.First", "Utah Foo (Bar)", "POLYGON"),
+            ("SGID.WATER.Second", "Utah Foo Bar", "POINT"),
+        ],
+        [
+            ("SGID.WATER.First", "Utah Foo Bar", "POLYGON"),
+            ("SGID.WATER.Foo_Bar", None, "POINT"),
+        ],
+    ],
+)
+def test_table_meta_rejects_normalized_name_collisions(mocker, rows):
+    connection = mocker.patch.object(main.pyodbc, "connect").return_value.__enter__.return_value
+    connection.cursor.return_value.fetchall.return_value = rows
+    mocker.patch.object(main.config, "get_source_connection", return_value="MSSQL:source")
+
+    with pytest.raises(ValueError, match="water.foo_bar") as error:
+        main._get_table_meta()
+
+    assert "water.first" in str(error.value)
+    assert f"water.{rows[1][0].split('.')[-1].lower()}" in str(error.value)
+
+
+def test_table_meta_allows_same_name_in_different_schemas_and_repeated_source(mocker):
+    rows = [
+        ("SGID.WATER.First", "Utah Foo (Bar)", "POLYGON"),
+        ("SGID.WATER.First", "Utah Foo (Bar)", "POLYGON"),
+        ("SGID.LAND.Second", "Utah Foo Bar", "POINT"),
+        ("SGID.WATER.Other", None, "POINT"),
+        ("SGID.WATER.Another", None, "POINT"),
+    ]
+    connection = mocker.patch.object(main.pyodbc, "connect").return_value.__enter__.return_value
+    connection.cursor.return_value.fetchall.return_value = rows
+    mocker.patch.object(main.config, "get_source_connection", return_value="MSSQL:source")
+
+    mapping = main._get_table_meta()
+
+    assert mapping["water"]["first"]["title"] == "foo_bar"
+    assert mapping["land"]["second"]["title"] == "foo_bar"
+
+
 def test_sync_runs_operations_in_order(mocker):
     calls = []
     trim = mocker.patch.object(main, "trim", side_effect=lambda dry_run: calls.append(("trim", dry_run)))
