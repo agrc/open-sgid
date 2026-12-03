@@ -696,6 +696,7 @@ def create_index(layer):
 
 def sync(dry_run=False):
     """Run the complete synchronization workflow."""
+    started_at = datetime.now(UTC)
     has_errors = []
     total_seconds = perf_counter()
     phases = []
@@ -739,7 +740,9 @@ def sync(dry_run=False):
         has_errors.append(error)
 
     if not dry_run:
-        report = build_sync_report("failure" if has_errors else "success", perf_counter() - total_seconds, phases)
+        report = build_sync_report(
+            "failure" if has_errors else "success", perf_counter() - total_seconds, phases, started_at, datetime.now(UTC)
+        )
         if updated_tables:
             report["tables"] = updated_tables
         try:
@@ -756,6 +759,7 @@ def sync(dry_run=False):
 
 
 def _run_update(tables, dry_run, update_checkpoint=False):
+    started_at = datetime.now(UTC)
     update_seconds = perf_counter()
     status = "success"
     updated_tables = []
@@ -774,6 +778,8 @@ def _run_update(tables, dry_run, update_checkpoint=False):
                 status,
                 duration,
                 [{"name": "update", "status": status, "duration_seconds": round(duration, 2)}],
+                started_at,
+                datetime.now(UTC),
             )
             if updated_tables:
                 report["tables"] = updated_tables

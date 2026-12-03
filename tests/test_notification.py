@@ -3,6 +3,8 @@ import os
 import subprocess
 import sys
 import urllib.error
+from datetime import UTC, datetime
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -172,8 +174,22 @@ def test_report_includes_attempt_and_encoded_logging_link(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "project-1")
     monkeypatch.setenv("CLOUD_RUN_JOB", "nightly cloudb")
 
-    report = notification.build_sync_report("failure", 1.25, [])
+    start = datetime(2026, 12, 3, 10, 0, 0, 123456, tzinfo=UTC)
+    end = datetime(2026, 12, 3, 10, 0, 1, 654321, tzinfo=UTC)
+    report = notification.build_sync_report("failure", 1.25, [], start, end)
 
     assert report["attempt"] == "2"
     assert "nightly+cloudb" in report["logs"]
     assert "%22cloudb-123%22" in report["logs"]
+    query = parse_qs(urlsplit(report["logs"]).query)["query"][0]
+    assert 'timestamp>="2026-12-03T10:00:00.123456+00:00"' in query
+    assert 'timestamp<="2026-12-03T10:00:01.654321+00:00"' in query
+
+
+def test_report_omits_logging_link_without_cloud_run_context(monkeypatch):
+    monkeypatch.delenv("CLOUD_RUN_EXECUTION", raising=False)
+    now = datetime(2026, 12, 3, tzinfo=UTC)
+
+    report = notification.build_sync_report("success", 0, [], now, now)
+
+    assert "logs" not in report
