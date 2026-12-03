@@ -43,6 +43,10 @@ def test_reports_link_to_operation_timeframe(mocker, monkeypatch, operation, fai
     assert clock.now.call_args_list == [call(UTC), call(UTC)]
 
 
+def test_format_title_for_pg_strips_parentheses():
+    assert main._format_title_for_pg("Utah Land Ownership Mature (Support)") == "land_ownership_mature_support"
+
+
 def test_sync_runs_operations_in_order(mocker):
     calls = []
     trim = mocker.patch.object(main, "trim", side_effect=lambda dry_run: calls.append(("trim", dry_run)))

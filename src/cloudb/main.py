@@ -147,7 +147,7 @@ def _format_title_for_pg(title):
     if title is None:
         return title
 
-    new_title = title.lower()
+    new_title = title.lower().replace("(", "").replace(")", "")
     new_title = new_title.replace("utah ", "", 1).replace(" ", "_")
 
     logger.debug("updating %s to %s", title, new_title)
